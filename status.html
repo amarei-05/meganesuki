@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light only">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>커미션 진행 상황</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 다정하고 정돈된 작업 플래너, 손님이 한눈에 "내 거 어디까지 왔지?"를 보는 곳
+   IDEA: 스케줄러 다이어리의 월간 페이지 + 그 아래 작업별 진행 메모장
+   PICTURE: 첫 화면을 꽉 채우는 월간 캘린더, 마감 칩만 찍힌 칸
+   COLOUR and TYPE: 분홍기 도는 회색 바탕, 저채도 코랄핑크, 포인트는 분홍끼 도는 적갈색 / Noto Sans KR 고딕
+   LAYOUT: 작은 제목 → 캘린더 → 필터 → 작업 카드 목록(단계 바 + 메모 타임라인) */
+:root{color-scheme:light;
+--bg:light-dark(#ede4e2,#1d1716);--paper:light-dark(#fbf7f6,#29211f);--line:light-dark(#e0d1ce,#3f3230);
+--ink:light-dark(#3b2a29,#f3e9e7);--mute:light-dark(#8b7472,#b3a09d);
+--com:light-dark(#9a4c4c,#d78b85);--ex:light-dark(#d08e86,#c98f87);--due:light-dark(#9a4c4c,#d78b85);
+--soft:light-dark(#f4ebe9,#322826)}
+:root[data-theme]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,14px)}
+h1,h2,.mon{font-family:"Noto Sans KR",system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:0}
+h1{font-size:clamp(28px,4.4vw,40px);text-wrap:balance;margin-bottom:22px}
+.sub{color:var(--mute);margin:6px 0 22px}
+.cal{background:var(--paper);border-radius:22px;padding:clamp(14px,2.5vw,26px);box-shadow:0 1px 0 var(--line),0 18px 40px -24px rgba(60,30,120,.35)}
+.calhead{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.mon{font-size:26px;flex:1}
+button{font:inherit;color:inherit;cursor:pointer}
+.nav{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--soft);font-size:20px}
+.today-btn{height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--soft)}
+button:focus-visible,.task:focus-visible{outline:3px solid var(--com);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{text-align:center;font-size:13px;color:var(--mute);padding:4px 0}
+.dow:first-child{color:var(--due)}
+.day{min-height:96px;border-radius:12px;background:var(--soft);padding:6px;border:2px solid transparent;text-align:left;display:flex;flex-direction:column;gap:3px;align-items:stretch}
+.day.out{opacity:.38}
+.day.today{border-color:var(--com)}
+.day.sel{background:light-dark(#ecd6d2,#45312e)}
+.dn{font-size:13px;font-weight:700}
+.chip{font-size:13px;line-height:1.3;border-radius:6px;padding:2px 5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.c{background:var(--com)}.chip.e{background:var(--ex)}.chip.d{background:var(--due)}
+.dots{display:flex;gap:3px;flex-wrap:wrap;margin-top:auto}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--mute)}
+.dayinfo{margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--soft);display:none}
+.dayinfo.on{display:block}
+.dayinfo h3{margin:0 0 6px;font-size:16px}
+.dayinfo ul{margin:0;padding-left:18px}.dayinfo b{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:34px 0 16px}
+.bar h2{font-size:24px;flex:1 1 200px}
+label.tg{display:flex;align-items:center;gap:6px;height:44px;font-size:15px;color:var(--mute)}
+label.tg input{width:18px;height:18px;accent-color:var(--com)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.task{background:var(--paper);border-radius:18px;padding:18px;border-top:6px solid var(--com);scroll-margin-top:20px;transition:box-shadow .3s}
+.task.flash{box-shadow:0 0 0 4px var(--due)}
+.th{display:flex;gap:8px;align-items:flex-start}
+.th h3{margin:0;font-size:18px;flex:1;line-height:1.3}
+.meta{font-size:14px;color:var(--mute);margin:4px 0 12px}
+.dd{font-weight:700;color:var(--due);white-space:nowrap}
+.dd.ok{color:var(--ex)}
+.steps{display:flex;gap:4px;margin-bottom:6px}
+.steps span{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.steps span.on{background:var(--com)}
+.stepnames{display:flex;justify-content:space-between;gap:4px;font-size:13px;color:var(--mute);margin-bottom:12px}
+.stepnames b{color:var(--ink)}
+.memos{list-style:none;margin:0;padding:0;border-top:1px dashed var(--line)}
+.memos li{display:grid;grid-template-columns:4.2em 1fr;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.memos time{font-size:13px;color:var(--mute);white-space:nowrap;padding-top:2px}
+.more{margin-top:8px;border:0;background:none;color:var(--com);font-size:14px;min-height:44px;padding:0}
+.empty{color:var(--mute);text-align:center;padding:30px;grid-column:1/-1}
+.note{font-size:13px;color:var(--mute);margin-top:28px}
+@media(max-width:600px){.day{min-height:62px;padding:4px}.chip{font-size:0;height:6px;padding:0}.mon{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.task{transition:none}html{scroll-behavior:auto}}
+html{scroll-behavior:smooth}
+
+/* ===== 상단 메뉴바 (두 페이지 공통) ===== */
+html{scroll-padding-top:68px}
+.topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid #e8e1df}
+.topin{max-width:1100px;margin:0 auto;display:flex;gap:6px;padding:8px max(4vw,14px);overflow-x:auto}
+.tb-link{flex:none;display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border-radius:999px;text-decoration:none;color:#7a6b69;font-family:inherit;font-weight:600;font-size:15px;white-space:nowrap}
+.tb-link:hover{background:#f4ebe9;color:#3b2a29}
+.tb-link:focus-visible{outline:3px solid var(--tb-accent);outline-offset:2px}
+.tb-link[aria-current=page]{background:var(--tb-accent);color:#fff}
+:root{--tb-accent:var(--com)}
+</style>
+</head>
+<body>
+<div class="topbar" role="navigation" aria-label="사이트 메뉴"><div class="topin"><a class="tb-link" href="index.html">녹음 가이드</a><a class="tb-link" href="status.html" aria-current="page">커미션 진행 상황</a></div></div>
+<div class="wrap">
+  <h1>작업 진행 현황</h1>
+
+  <section class="cal" aria-label="달력">
+    <div class="calhead">
+      <button class="nav" id="prev" aria-label="이전 달">‹</button>
+      <div class="mon" id="mon"></div>
+      <button class="today-btn" id="tod">오늘</button>
+      <button class="nav" id="next" aria-label="다음 달">›</button>
+    </div>
+    <div class="grid" id="dows"></div>
+    <div class="grid" id="days"></div>
+    <div class="dayinfo" id="dayinfo" aria-live="polite"></div>
+  </section>
+
+  <div class="bar">
+    <h2>작업별 진행 상황</h2>
+    <label class="tg"><input type="checkbox" id="hideDone">완료 숨기기</label>
+  </div>
+  <div class="list" id="list"></div>
+  <p class="note" id="src"></p>
+</div>
+
+<script>
+{
+// ===== 설정: 구글 시트 "웹에 게시 → CSV" 주소를 넣으면 실제 데이터로 바뀌어요 =====
+const TASKS_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTSAnukTAtThNVj0bmFCytmUO5UgwKBsasf6uAQW3msSgK_Bfqd7Dm6tugYM6BXH2ZexlEFS-l7xiLZ/pub?gid=0&single=true&output=csv";  // 작업 탭
+const MEMOS_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTSAnukTAtThNVj0bmFCytmUO5UgwKBsasf6uAQW3msSgK_Bfqd7Dm6tugYM6BXH2ZexlEFS-l7xiLZ/pub?gid=1&single=true&output=csv";  // 메모 탭
+const DEFAULT_STEPS = "접수/러프/선화/채색/완료";
+
+// ===== 예시 데이터 (시트 주소가 비어 있을 때만 사용) =====
+const SAMPLE_TASKS = [
+ {id:"C01",제목:"반신 일러스트",신청자:"유*님",시작일:"2026-11-18",마감일:"2026-12-12",단계:"",현재단계:"선화"},
+ {id:"C02",제목:"라투디 리깅 (상반신)",신청자:"하*님",시작일:"2026-11-25",마감일:"2026-12-24",단계:"접수/파츠분리/리깅/모션/완료",현재단계:"파츠분리"},
+ {id:"C03",제목:"커버곡 믹싱",신청자:"れ*さん",시작일:"2026-12-02",마감일:"2026-12-16",단계:"접수/튠/믹싱/수정/완료",현재단계:"접수"},
+ {id:"E01",제목:"OC 교환 – 시리우스",신청자:"모*님",시작일:"2026-11-10",마감일:"2026-12-05",단계:"",현재단계:"채색"},
+ {id:"C00",제목:"SD 두상 2인",신청자:"이*님",시작일:"2026-11-01",마감일:"2026-11-20",단계:"",현재단계:"완료"}];
+const SAMPLE_MEMOS = [
+ {id:"C01",날짜:"2026-11-18",내용:"입금 확인, 러프 작업 시작했어요."},
+ {id:"C01",날짜:"2026-11-23",내용:"러프 컨펌 완료! 표정은 2안으로 진행합니다."},
+ {id:"C01",날짜:"2026-11-29",내용:"선화 절반 정도 진행됐어요."},
+ {id:"C02",날짜:"2026-11-25",내용:"PSD 받았어요. 파츠 분리 중입니다."},
+ {id:"E01",날짜:"2026-11-15",내용:"구도 확정."},
+ {id:"E01",날짜:"2026-11-27",내용:"밑색 끝, 명암 들어가는 중."},
+ {id:"C00",날짜:"2026-11-19",내용:"완성본 전달 완료. 감사합니다!"}];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const norm=s=>{s=String(s||"").replace(/\s/g,"").replace(/[./]/g,"-");const m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);return m?`${m[1]}-${pad(m[2])}-${pad(m[3])}`:""};
+const short=k=>k?`${+k.slice(5,7)}/${+k.slice(8)}`:"";
+const today=key(new Date());
+
+function parseCSV(t){const rows=[];let r=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];
+ if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+ else if(c=='"')q=true;else if(c==","){r.push(f);f=""}else if(c=="\n"||c=="\r"){if(c=="\r"&&t[i+1]=="\n")i++;r.push(f);rows.push(r);r=[];f=""}else f+=c}
+ if(f||r.length){r.push(f);rows.push(r)}
+ const h=(rows.shift()||[]).map(x=>x.trim());return rows.filter(x=>x.some(v=>v.trim())).map(x=>Object.fromEntries(h.map((k,i)=>[k,(x[i]||"").trim()])))}
+
+let tasks=[],memos=[],view=new Date(),sel=null;
+view.setDate(1);
+
+function prep(){
+ tasks.forEach(t=>{t.시작일=norm(t.시작일);t.마감일=norm(t.마감일);
+  t.steps=(t.단계||DEFAULT_STEPS).split("/").map(s=>s.trim()).filter(Boolean);
+  t.idx=Math.max(0,t.steps.indexOf((t.현재단계||"").trim()));
+  t.done=t.idx===t.steps.length-1});
+ memos.forEach(m=>m.날짜=norm(m.날짜));
+ memos.sort((a,b)=>b.날짜.localeCompare(a.날짜));
+}
+
+function eventsOn(k){return tasks.filter(t=>t.마감일===k).map(t=>({t,kind:"c"}))}
+
+function drawCal(){
+ const y=view.getFullYear(),m=view.getMonth();
+ $("#mon").textContent=`${y}년 ${m+1}월`;
+ const start=new Date(y,m,1-new Date(y,m,1).getDay());let h="";
+ for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=key(d);
+  if(i===35&&d.getMonth()!==m)break;
+  const ev=eventsOn(k);
+  const chips=ev.slice(0,3).map(e=>`<span class="chip ${e.kind}">${esc(e.t.제목)}</span>`).join("")+(ev.length>3?`<span class="chip c">+${ev.length-3}</span>`:"");
+  h+=`<button class="day${d.getMonth()!==m?" out":""}${k===today?" today":""}${k===sel?" sel":""}" data-k="${k}" aria-label="${short(k)} 마감 ${ev.length}개"><span class="dn">${d.getDate()}</span>${chips}</button>`}
+ $("#days").innerHTML=h;
+ drawInfo();
+}
+
+function drawInfo(){const box=$("#dayinfo");
+ if(!sel){box.classList.remove("on");return}
+ const ev=eventsOn(sel);
+ const items=ev.map(e=>`<li><b>${esc(e.t.제목)}</b> 마감 (${esc(e.t.현재단계||e.t.steps[e.t.idx])})</li>`);
+ box.innerHTML=`<h3>${short(sel)} 마감</h3>`+(items.length?`<ul>${items.join("")}</ul>`:"<span>이 날은 마감이 없어요.</span>");
+ box.classList.add("on")}
+
+function dday(k){if(!k)return"";const diff=Math.round((new Date(k)-new Date(today))/864e5);
+ return diff===0?"D-DAY":diff>0?`D-${diff}`:`D+${-diff}`}
+
+const opened=new Set();
+function drawList(){
+ const hide=$("#hideDone").checked;
+ const arr=tasks.filter(t=>!(hide&&t.done))
+  .sort((a,b)=>a.done-b.done||(a.마감일||"9").localeCompare(b.마감일||"9"));
+ $("#list").innerHTML=arr.length?arr.map(t=>{
+  const ms=memos.filter(m=>m.id===t.id);const all=opened.has(t.id);const show=all?ms:ms.slice(0,3);
+  return `<article class="task" id="t-${esc(t.id)}" tabindex="-1">
+   <div class="th"><h3>${esc(t.제목)}</h3></div>
+   <div class="meta">${esc(t.신청자)} · ${short(t.시작일)} ~ ${short(t.마감일)} ${t.done?'<span class="dd ok">완료</span>':`<span class="dd">${dday(t.마감일)}</span>`}</div>
+   <div class="steps" aria-hidden="true">${t.steps.map((s,i)=>`<span class="${i<=t.idx?"on":""}"></span>`).join("")}</div>
+   <div class="stepnames">${t.steps.map((s,i)=>i===t.idx?`<b>${esc(s)}</b>`:`<span>${esc(s)}</span>`).join("")}</div>
+   ${ms.length?`<ul class="memos">${show.map(m=>`<li><time>${short(m.날짜)}</time><span>${esc(m.내용)}</span></li>`).join("")}</ul>`:'<p class="meta">아직 메모가 없어요.</p>'}
+   ${ms.length>3?`<button class="more" data-id="${esc(t.id)}">${all?"접기":`이전 메모 ${ms.length-3}개 더 보기`}</button>`:""}
+  </article>`}).join(""):'<p class="empty">표시할 작업이 없어요.</p>';
+}
+
+function jump(id){const el=document.getElementById("t-"+id);if(!el)return;
+ el.scrollIntoView({block:"center"});el.focus({preventScroll:true});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1400)}
+
+$("#dows").innerHTML=["일","월","화","수","목","금","토"].map(d=>`<div class="dow">${d}</div>`).join("");
+$("#prev").onclick=()=>{view.setMonth(view.getMonth()-1);drawCal()};
+$("#next").onclick=()=>{view.setMonth(view.getMonth()+1);drawCal()};
+$("#tod").onclick=()=>{view=new Date();view.setDate(1);sel=today;drawCal()};
+$("#days").onclick=e=>{const b=e.target.closest(".day");if(!b)return;sel=sel===b.dataset.k?null:b.dataset.k;drawCal()};
+$("#dayinfo").onclick=e=>{const b=e.target.closest("b");if(!b)return;const t=tasks.find(x=>x.제목===b.textContent);if(t)jump(t.id)};
+$("#hideDone").onchange=drawList;
+$("#list").onclick=e=>{const b=e.target.closest(".more");if(!b)return;const id=b.dataset.id;opened.has(id)?opened.delete(id):opened.add(id);drawList()};
+
+async function load(){
+ if(TASKS_CSV){try{
+  const [a,b]=await Promise.all([TASKS_CSV,MEMOS_CSV].map(u=>u?fetch(u,{cache:"no-store"}).then(r=>r.text()):""));
+  tasks=parseCSV(a);memos=b?parseCSV(b):[];$("#src").textContent="";
+ }catch(err){tasks=[];memos=[];$("#src").textContent="시트를 불러오지 못했어요. 잠시 후 새로고침해 주세요."}}
+ else{tasks=SAMPLE_TASKS.map(x=>({...x}));memos=SAMPLE_MEMOS.map(x=>({...x}));$("#src").textContent="지금 보이는 내용은 예시 데이터예요."}
+ prep();drawCal();drawList();
+}
+load();
+}
+</script>
+</body>
+</html>
